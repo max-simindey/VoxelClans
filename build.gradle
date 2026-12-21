@@ -1,0 +1,79 @@
+plugins {
+    id 'java'
+    id 'fr.il_totore.manadrop' version '0.4.3'
+    id 'com.github.johnrengelman.shadow' version '7.1.2'
+}
+
+spigot {
+    desc {
+        named "VoxelClans"
+        version project.version
+        authors 'TheMixRay'
+        main 'ru.themixray.voxelclans.Main'
+        depend "PlaceholderAPI", "Vault", "AntiRelog"
+        apiVersion "1.16"
+
+        command {
+            named 'clan'
+            description 'Basic plugin commands'
+        }
+
+        command {
+            named 'fc'
+            description 'Admin plugin commands'
+        }
+    }
+}
+
+processResources.finalizedBy(spigotPlugin)
+
+repositories {
+    mavenCentral()
+    maven { url "https://hub.spigotmc.org/nexus/content/repositories/snapshots/" }
+    maven { url 'https://jitpack.io' }
+    maven { url 'https://repo.extendedclip.com/content/repositories/placeholderapi/' }
+    maven { url 'https://repo.xenondevs.xyz/releases' }
+    maven { url 'https://repo.by1337.space/repository/maven-releases/' }
+}
+
+dependencies {
+    compileOnly "org.spigotmc:spigot-api:1.16.5-R0.1-SNAPSHOT"
+    compileOnly "com.github.MilkBowl:VaultAPI:1.7"
+    compileOnly 'me.clip:placeholderapi:2.11.6'
+
+    compileOnly 'org.projectlombok:lombok:1.18.30'
+    annotationProcessor 'org.projectlombok:lombok:1.18.30'
+
+    compileOnly 'com.github.bezumnui:SalaryManagerMod:bm1.5.5'
+    implementation 'xyz.xenondevs.invui:invui:1.38'
+
+    compileOnly files("libs/antirelog-3.0.11.jar")
+    compileOnly files("libs/BAuction-1.3.3-ru.jar")
+    compileOnly 'org.by1337.blib:Blib-api:1.1.1'
+}
+
+shadowJar {
+    archiveFileName = "${rootProject.name}.jar"
+}
+
+build {
+    dependsOn(shadowJar)
+}
+
+def targetJavaVersion = 17
+java {
+    def javaVersion = JavaVersion.toVersion(targetJavaVersion)
+    sourceCompatibility = javaVersion
+    targetCompatibility = javaVersion
+    if (JavaVersion.current() < javaVersion) {
+        toolchain.languageVersion = JavaLanguageVersion.of(targetJavaVersion)
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+
+    if (targetJavaVersion >= 10 || JavaVersion.current().isJava10Compatible()) {
+        options.release.set(targetJavaVersion)
+    }
+}

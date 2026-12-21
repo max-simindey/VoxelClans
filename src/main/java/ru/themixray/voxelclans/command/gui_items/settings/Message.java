@@ -1,0 +1,80 @@
+package ru.themixray.voxelclans.command.gui_items.settings;
+
+import me.clip.placeholderapi.PlaceholderAPI;
+import org.bukkit.Material;
+import org.bukkit.OfflinePlayer;
+import org.bukkit.entity.Player;
+import org.bukkit.event.inventory.ClickType;
+import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
+import org.jetbrains.annotations.NotNull;
+import ru.themixray.voxelclans.Utility;
+import ru.themixray.voxelclans.command.ClanGUI;
+import ru.themixray.voxelclans.command.gui_items.ItemsBase;
+import ru.themixray.voxelclans.sql.Clan;
+import ru.themixray.voxelclans.sql.SQLiteUtility;
+import xyz.xenondevs.invui.item.builder.ItemBuilder;
+
+import java.util.Arrays;
+import java.util.Objects;
+
+
+public class Message extends ItemsBase{
+    OfflinePlayer p;
+    String renamed;
+
+    public static Message oldMessage(ClanGUI ui, Player player, String oldMessageText) {
+
+        return new Message(player, ui, "old_message", Material.GREEN_STAINED_GLASS, oldMessageText);
+    }
+    public static Message newMessage(ClanGUI ui, Player player) {
+        return new Message(player, ui, "new_message", Material.GREEN_STAINED_GLASS, "", player);
+
+    }
+
+    Message(Player player, ClanGUI ui, String id, Material material, String displayName) {
+        super(player, ui, id, material, displayName);
+    }
+    Message(Player player, ClanGUI ui, String id, Material material, String displayName, OfflinePlayer p) {
+        super(player, ui, id, material, displayName);
+        this.p = p;
+    }
+
+
+    public void editCallback(String renamed) {
+        if (Objects.equals(getId(), "new_message")) {
+            ItemStack itemStack = new ItemStack(Material.GREEN_STAINED_GLASS);
+            setId(itemStack, "new_message");
+            ItemMeta meta = itemStack.getItemMeta();
+            String lore = getTranslate().get("message.lore");
+            meta.setLore(Arrays.asList(lore.split("\\;")));
+            itemStack.setItemMeta(meta);
+
+            this.setItemBuilder(new ItemBuilder(itemStack).setDisplayName(PlaceholderAPI.setPlaceholders(p, renamed.replace("&", "§"))));
+            this.renamed = renamed;
+            notifyWindows();
+        }
+    }
+
+    @Override
+    public void handleClick(@NotNull ClickType clickType, @NotNull Player player, @NotNull InventoryClickEvent inventoryClickEvent, String id) {
+        switch (id) {
+            case "new_message":
+                player.setLevel(player.getLevel());
+//                if (!Utility.hasAnyOfPermsOrLeader(player, "fc.message")) {
+//                    player.sendMessage(getTranslate().get("other.perm-lack", true));
+//                    return;
+//                }
+                if (SQLiteUtility.member_clan.containsKey(player.getName())) {
+                    String clanName = SQLiteUtility.member_clan.get(player.getName());
+                    Clan.setMessage(clanName, renamed);
+                    player.sendMessage(getTranslate().get("message.done", true));
+                    getUi().settings(player);
+                    getUi().display(getTranslate().get("root.settings.name"));
+                }
+                break;
+
+        }
+    }
+}
